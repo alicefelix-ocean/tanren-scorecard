@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Tanren — Voice Scorecard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --ink: #1c1917; --ink2: #57534e; --ink3: #a8a29e;
+  --paper: #faf9f7; --paper2: #f1efe9; --paper3: #e8e5dd;
+  --line: rgba(0,0,0,0.08); --line2: rgba(0,0,0,0.15);
+  --accent: #2d6a4f; --accent-light: #d8f3dc;
+  --warn: #9a3412; --warn-light: #fff1ee;
+  --mid: #92400e; --mid-light: #fef3c7;
+  --blue: #1e40af; --blue-light: #eff6ff;
+  --r: 10px; --rs: 6px;
+}
+body { font-family: 'DM Sans', sans-serif; background: var(--paper); color: var(--ink); min-height: 100vh; }
+.shell { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+.sidebar { background: var(--ink); padding: 32px 24px; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.main { padding: 40px 48px; max-width: 780px; }
+.brand { margin-bottom: 32px; }
+.brand-kanji { font-family: 'DM Serif Display', serif; font-size: 42px; color: white; opacity: 0.15; line-height: 1; margin-bottom: 8px; }
+.brand-name { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,0.5); font-weight: 500; }
+.brand-sub { font-size: 13px; color: rgba(255,255,255,0.35); margin-top: 4px; line-height: 1.5; }
+.sidebar-section { margin-bottom: 24px; }
+.sidebar-label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.3); font-weight: 600; margin-bottom: 10px; }
+.sidebar-item { font-size: 13px; color: rgba(255,255,255,0.55); line-height: 1.7; padding-left: 12px; border-left: 1.5px solid rgba(255,255,255,0.1); }
+.sidebar-item span { color: rgba(255,255,255,0.9); font-weight: 500; }
+.nav-btn { width: 100%; padding: 10px 14px; background: rgba(255,255,255,0.07); border: 0.5px solid rgba(255,255,255,0.12); border-radius: var(--rs); font-size: 13px; font-family: 'DM Sans', sans-serif; color: rgba(255,255,255,0.6); cursor: pointer; text-align: left; margin-bottom: 6px; transition: all 0.18s; }
+.nav-btn:hover { background: rgba(255,255,255,0.13); color: white; }
+.nav-btn.active { background: rgba(255,255,255,0.15); color: white; border-color: rgba(255,255,255,0.28); }
+.api-setup { margin-top: auto; background: rgba(255,255,255,0.06); border-radius: var(--rs); padding: 14px 16px; }
+.api-label { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255,255,255,0.35); font-weight: 600; margin-bottom: 8px; }
+.api-input { width: 100%; background: rgba(255,255,255,0.08); border: 0.5px solid rgba(255,255,255,0.15); border-radius: 4px; padding: 8px 10px; font-size: 12px; color: white; font-family: monospace; outline: none; }
+.api-input::placeholder { color: rgba(255,255,255,0.25); }
+.api-input:focus { border-color: rgba(255,255,255,0.4); }
+.api-note { font-size: 11px; color: rgba(255,255,255,0.25); margin-top: 6px; line-height: 1.5; }
+.api-link { color: rgba(255,255,255,0.45); text-decoration: underline; }
+.page-title { font-family: 'DM Serif Display', serif; font-size: 32px; font-weight: 400; color: var(--ink); margin-bottom: 4px; }
+.page-sub { font-size: 14px; color: var(--ink2); margin-bottom: 32px; font-style: italic; }
+.upload-zone { border: 1.5px dashed var(--line2); border-radius: var(--r); padding: 36px 32px; text-align: center; cursor: pointer; transition: all 0.2s; background: var(--paper2); margin-bottom: 16px; }
+.upload-zone:hover, .upload-zone.drag { border-color: var(--accent); background: var(--accent-light); }
+.upload-zone input { display: none; }
+.upload-wave { display: flex; align-items: flex-end; justify-content: center; gap: 3px; height: 28px; margin-bottom: 14px; }
+.upload-wave span { width: 3px; border-radius: 2px; background: var(--ink3); animation: wave 1.2s ease-in-out infinite; }
+.upload-wave span:nth-child(1){height:8px;animation-delay:0s}.upload-wave span:nth-child(2){height:16px;animation-delay:0.1s}.upload-wave span:nth-child(3){height:24px;animation-delay:0.2s}.upload-wave span:nth-child(4){height:18px;animation-delay:0.3s}.upload-wave span:nth-child(5){height:10px;animation-delay:0.4s}.upload-wave span:nth-child(6){height:22px;animation-delay:0.15s}.upload-wave span:nth-child(7){height:14px;animation-delay:0.25s}
+@keyframes wave{0%,100%{opacity:0.3;transform:scaleY(0.6)}50%{opacity:1;transform:scaleY(1)}}
+.upload-zone:hover .upload-wave span,.upload-zone.drag .upload-wave span{background:var(--accent)}
+.upload-title{font-size:16px;font-weight:500;color:var(--ink);margin-bottom:5px}.upload-sub{font-size:13px;color:var(--ink2)}
+.duration-pill{display:inline-block;margin-top:10px;padding:3px 14px;background:var(--accent);color:white;border-radius:20px;font-size:12px;font-weight:500}
+audio{width:100%;border-radius:var(--rs);margin-bottom:16px;display:none}audio.visible{display:block}
+.field-label{font-size:11px;letter-spacing:0.1em;text-transform:uppercase;font-weight:600;color:var(--ink3);margin-bottom:8px}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+input[type=text],select{width:100%;padding:12px 16px;border:0.5px solid var(--line2);border-radius:var(--rs);font-size:14px;font-family:'DM Sans',sans-serif;color:var(--ink);background:var(--paper2);outline:none}
+input[type=text]:focus,select:focus{border-color:var(--accent);background:white}
+input[type=text]::placeholder{color:var(--ink3)}
+.btn-analyse{width:100%;padding:16px;background:var(--ink);color:white;border:none;border-radius:var(--rs);font-size:15px;font-family:'DM Sans',sans-serif;font-weight:500;cursor:pointer;transition:all 0.2s;margin-top:4px}
+.btn-analyse:hover{background:#333;transform:translateY(-1px)}
+.loading-screen{display:none;text-align:center;padding:60px 0}
+.listening-visual{display:flex;align-items:center;justify-content:center;gap:4px;margin-bottom:24px;height:48px}
+.listening-visual span{width:4px;border-radius:3px;background:var(--accent);animation:listen 1s ease-in-out infinite}
+.listening-visual span:nth-child(1){animation-delay:0s}.listening-visual span:nth-child(2){animation-delay:0.1s}.listening-visual span:nth-child(3){animation-delay:0.2s}.listening-visual span:nth-child(4){animation-delay:0.3s}.listening-visual span:nth-child(5){animation-delay:0.4s}.listening-visual span:nth-child(6){animation-delay:0.3s}.listening-visual span:nth-child(7){animation-delay:0.2s}.listening-visual span:nth-child(8){animation-delay:0.1s}
+@keyframes listen{0%,100%{height:8px;opacity:0.4}50%{height:44px;opacity:1}}
+.loading-title{font-family:'DM Serif Display',serif;font-size:22px;color:var(--ink);margin-bottom:8px}.loading-sub{font-size:13px;color:var(--ink2)}
+.loading-steps{margin-top:24px;display:flex;flex-direction:column;gap:6px;align-items:center}
+.loading-step{font-size:12px;color:var(--ink3);padding:5px 14px;background:var(--paper2);border-radius:20px;opacity:0;animation:fadein 0.5s forwards}
+.loading-step:nth-child(1){animation-delay:0.5s}.loading-step:nth-child(2){animation-delay:2.5s}.loading-step:nth-child(3){animation-delay:5s}
+@keyframes fadein{to{opacity:1}}
+.scorecard{display:none}
+.agent-header{display:flex;align-items:center;gap:12px;margin-bottom:20px;padding:14px 20px;background:var(--paper2);border-radius:var(--rs);border:0.5px solid var(--line2)}
+.agent-avatar{width:36px;height:36px;border-radius:50%;background:var(--ink);color:white;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;flex-shrink:0}
+.agent-name-display{font-size:15px;font-weight:500;color:var(--ink)}.agent-meta{font-size:12px;color:var(--ink3);margin-top:2px}
+.verdict{display:flex;gap:20px;align-items:flex-start;padding:24px 28px;border-radius:var(--r);margin-bottom:28px}
+.verdict.v-human{background:var(--accent-light);border:1px solid var(--accent)}.verdict.v-mostly{background:#ecfdf5;border:1px solid #6ee7b7}.verdict.v-partial{background:var(--mid-light);border:1px solid #fcd34d}.verdict.v-robot{background:var(--warn-light);border:1px solid #fca5a5}
+.verdict-badge{font-size:20px;flex-shrink:0;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:white}
+.v-human .verdict-badge{background:var(--accent)}.v-mostly .verdict-badge{background:#059669}.v-partial .verdict-badge{background:var(--mid)}.v-robot .verdict-badge{background:var(--warn)}
+.verdict-label{font-size:11px;letter-spacing:0.1em;text-transform:uppercase;font-weight:600;margin-bottom:6px}
+.v-human .verdict-label,.v-mostly .verdict-label{color:var(--accent)}.v-partial .verdict-label{color:var(--mid)}.v-robot .verdict-label{color:var(--warn)}
+.verdict-title{font-family:'DM Serif Display',serif;font-size:24px;margin-bottom:6px;color:var(--ink)}.verdict-reason{font-size:13.5px;color:var(--ink2);line-height:1.6}
+.section-head{font-size:11px;letter-spacing:0.12em;text-transform:uppercase;font-weight:600;color:var(--ink3);margin-bottom:14px;padding-bottom:8px;border-bottom:0.5px solid var(--line)}
+.tone-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.tone-card{border-radius:var(--rs);padding:16px 18px;border:0.5px solid var(--line2)}
+.tone-card.agent{background:var(--blue-light);border-color:#bfdbfe}.tone-card.user{background:var(--paper2)}
+.tone-who{font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;margin-bottom:6px}
+.tone-card.agent .tone-who{color:var(--blue)}.tone-card.user .tone-who{color:var(--ink2)}
+.tone-descriptor{font-size:18px;font-family:'DM Serif Display',serif;margin-bottom:6px}.tone-detail{font-size:12.5px;color:var(--ink2);line-height:1.55}
+.mirror-box{border-radius:var(--rs);padding:14px 16px;font-size:13px;line-height:1.6;color:var(--ink);border-left:3px solid}
+.mirror-box.mirrored{background:var(--accent-light);border-color:var(--accent)}.mirror-box.missed{background:var(--warn-light);border-color:var(--warn)}.mirror-box.partial{background:var(--mid-light);border-color:var(--mid)}
+.mirror-label{font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;margin-bottom:5px}
+.mirror-box.mirrored .mirror-label{color:var(--accent)}.mirror-box.missed .mirror-label{color:var(--warn)}.mirror-box.partial .mirror-label{color:var(--mid)}
+.scores-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:28px}
+.score-card{background:var(--paper2);border-radius:var(--rs);padding:14px 16px;border:0.5px solid var(--line)}
+.score-name{font-size:11px;letter-spacing:0.06em;text-transform:uppercase;font-weight:600;color:var(--ink3);margin-bottom:8px}
+.score-row{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.score-num{font-family:'DM Serif Display',serif;font-size:22px;min-width:40px;flex-shrink:0}
+.score-num.good{color:var(--accent)}.score-num.ok{color:var(--mid)}.score-num.bad{color:var(--warn)}
+.score-bar-bg{flex:1;height:4px;background:var(--line);border-radius:3px}
+.score-bar-fill{height:4px;border-radius:3px}.fill-good{background:var(--accent)}.fill-ok{background:var(--mid)}.fill-bad{background:var(--warn)}
+.score-note{font-size:12px;color:var(--ink2);line-height:1.5}
+.moments-list{display:flex;flex-direction:column;gap:10px;margin-bottom:28px}
+.moment{border-radius:var(--rs);padding:14px 18px;border-left:3px solid;font-size:13.5px;line-height:1.6}
+.moment.good{background:var(--accent-light);border-color:var(--accent)}.moment.bad{background:var(--warn-light);border-color:var(--warn)}
+.moment-tag{font-size:10px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:5px}
+.moment.good .moment-tag{color:var(--accent)}.moment.bad .moment-tag{color:var(--warn)}
+.info-box{background:var(--paper2);border-radius:var(--rs);padding:16px 18px;border:0.5px solid var(--line2);margin-bottom:10px}
+.info-box-label{font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;color:var(--ink3);margin-bottom:6px}
+.redflag-box{background:var(--warn-light);border-radius:var(--rs);padding:14px 18px;border-left:3px solid var(--warn);margin-bottom:10px;display:none}
+.redflag-label{font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;color:var(--warn);margin-bottom:8px}
+.escalation-row{padding:10px 16px;border-radius:var(--rs);font-size:13px;border:0.5px solid var(--line2);background:var(--paper2);margin-bottom:20px}
+.module-box{background:var(--blue-light);border-radius:var(--rs);padding:14px 18px;border-left:3px solid var(--blue);margin-bottom:20px;font-size:13.5px;color:var(--ink);line-height:1.6}
+.module-box-label{font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;color:var(--blue);margin-bottom:5px}
+.overall-block{background:var(--ink);color:white;border-radius:var(--r);padding:24px 28px;margin-bottom:20px}
+.overall-label{font-size:10px;letter-spacing:0.12em;text-transform:uppercase;font-weight:600;color:rgba(255,255,255,0.4);margin-bottom:10px}
+.overall-text{font-family:'DM Serif Display',serif;font-size:17px;line-height:1.7;color:rgba(255,255,255,0.9);font-style:italic}
+.save-row{background:var(--paper2);border-radius:var(--rs);padding:16px 20px;border:0.5px solid var(--line2);margin-bottom:20px}
+.save-btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.copy-confirm{font-size:12px;color:var(--accent);margin-top:8px;display:none}
+.reset-btn{background:transparent;border:0.5px solid var(--line2);border-radius:var(--rs);padding:12px 24px;font-size:13px;font-family:'DM Sans',sans-serif;color:var(--ink2);cursor:pointer;transition:all 0.18s}
+.reset-btn:hover{background:var(--paper2);color:var(--ink)}.small-btn{font-size:12px;padding:9px 16px}
+/* DASHBOARD */
+.dash-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px}
+.stat-card{background:var(--paper2);border-radius:var(--r);padding:20px;border:0.5px solid var(--line2);text-align:center}
+.stat-num{font-family:'DM Serif Display',serif;font-size:38px;color:var(--ink);line-height:1;margin-bottom:6px}
+.stat-label{font-size:11px;color:var(--ink3);text-transform:uppercase;letter-spacing:0.08em;font-weight:600}
+.dash-panel{background:var(--paper2);border-radius:var(--r);padding:20px 24px;border:0.5px solid var(--line2);margin-bottom:16px}
+.vbar-row{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.vbar-label{font-size:13px;color:var(--ink2);min-width:170px}
+.vbar-track{flex:1;height:8px;background:var(--line);border-radius:4px}
+.vbar-fill{height:8px;border-radius:4px}
+.vbar-count{font-size:12px;color:var(--ink3);min-width:20px;text-align:right}
+.agent-table{width:100%;border-collapse:collapse;font-size:13.5px}
+.agent-table th{text-align:left;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink3);font-weight:600;padding:0 0 10px;border-bottom:0.5px solid var(--line2)}
+.agent-table td{padding:11px 0;border-bottom:0.5px solid var(--line);color:var(--ink)}
+.agent-table tr:last-child td{border-bottom:none}
+.empty-dash{text-align:center;padding:60px 0;color:var(--ink3);font-size:14px;font-style:italic;line-height:2}
+@media(max-width:700px){.shell{grid-template-columns:1fr}.sidebar{display:none}.main{padding:24px 20px}.tone-grid,.scores-grid,.field-row,.dash-stats{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-kanji">鍛錬</div>
+      <div class="brand-name">Project Tanren</div>
+      <div class="brand-sub">Forged through repetition</div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">What this listens for</div>
+      <div class="sidebar-item"><span>Tone & warmth</span> — not just what was said</div>
+      <div class="sidebar-item"><span>Greeting quality</span> — flat vs. genuine</div>
+      <div class="sidebar-item"><span>Pacing & interruption</span> — choppiness, rushing</div>
+      <div class="sidebar-item"><span>User tone</span> — frustration, confusion</div>
+      <div class="sidebar-item"><span>Mirroring</span> — did agent match or miss the user's state</div>
+      <div class="sidebar-item"><span>Closing</span> — assured or abandoned</div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Navigate</div>
+      <button class="nav-btn active" id="nav-score" onclick="showView('score')">🎙&nbsp; Score a call</button>
+      <button class="nav-btn" id="nav-dash" onclick="showView('dash')">📊&nbsp; Team dashboard</button>
+    </div>
+    <div class="api-setup">
+      <div class="api-label">Gemini API Key</div>
+      <input type="password" class="api-input" id="api-key" placeholder="AIza...">
+      <div class="api-note">Get a free key at <a href="https://aistudio.google.com" target="_blank" class="api-link">aistudio.google.com</a>. Stored in your browser only.</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- SCORE VIEW -->
+    <div id="view-score">
+      <div id="input-section">
+        <div class="page-title">Call Scorecard</div>
+        <div class="page-sub">Upload a call — Gemini listens to the actual voice</div>
+        <div class="upload-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+          <input type="file" id="file-input" accept="audio/*">
+          <div class="upload-wave"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="upload-title" id="upload-title">Drop call recording here</div>
+          <div class="upload-sub" id="upload-sub">MP3, M4A, WAV, OGG · 3–10 min</div>
+          <div id="duration-pill" style="display:none" class="duration-pill"></div>
+        </div>
+        <audio id="audio-player" controls></audio>
+        <div class="field-row">
+          <div>
+            <div class="field-label">Agent name</div>
+            <input type="text" id="agent-name" placeholder="e.g. Priya">
+          </div>
+          <div>
+            <div class="field-label">Call type</div>
+            <select id="call-type">
+              <option value="general">General / Unspecified</option>
+              <option value="billing">Billing dispute or charge query</option>
+              <option value="plan">Plan selection or upgrade query</option>
+              <option value="access">App or content access issue</option>
+              <option value="refund">Refund request</option>
+              <option value="escalation">Escalation / angry user</option>
+              <option value="technical">Technical issue (playback, download)</option>
+              <option value="policy">Policy explanation (no refund, no change)</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn-analyse" onclick="runAnalysis()">Listen & Score this call →</button>
+      </div>
+
+      <div class="loading-screen" id="loading">
+        <div class="listening-visual"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="loading-title">Listening to the call...</div>
+        <div class="loading-sub" id="loading-sub">Gemini is analysing tone, pacing, warmth and voice quality</div>
+        <div class="loading-steps">
+          <div class="loading-step">Reading the greeting...</div>
+          <div class="loading-step">Tracking user emotion across the call...</div>
+          <div class="loading-step">Checking if the agent noticed...</div>
+        </div>
+      </div>
+
+      <div class="scorecard" id="scorecard">
+        <div class="agent-header" id="agent-header" style="display:none">
+          <div class="agent-avatar" id="agent-avatar"></div>
+          <div>
+            <div class="agent-name-display" id="agent-name-display"></div>
+            <div class="agent-meta" id="agent-meta"></div>
+          </div>
+        </div>
+        <div id="verdict-el" class="verdict"></div>
+        <div class="section-head" style="margin-bottom:14px;">Voice & tone — agent vs user</div>
+        <div class="tone-grid">
+          <div class="tone-card agent"><div class="tone-who">Agent</div><div class="tone-descriptor" id="agent-descriptor">—</div><div class="tone-detail" id="agent-tone-detail"></div></div>
+          <div class="tone-card user"><div class="tone-who">User</div><div class="tone-descriptor" id="user-descriptor">—</div><div class="tone-detail" id="user-tone-detail"></div></div>
+        </div>
+        <div id="mirror-box" class="mirror-box" style="margin-bottom:28px;"></div>
+        <div class="section-head">Dimension scores</div>
+        <div class="scores-grid" id="scores-grid"></div>
+        <div class="section-head">Key moments</div>
+        <div class="moments-list" id="moments-list"></div>
+        <div id="issue-block" style="display:none;margin-bottom:20px;">
+          <div class="section-head">Call summary</div>
+          <div class="info-box"><div class="info-box-label">Issue</div><div id="issue-text" style="font-size:14px;color:var(--ink);line-height:1.6;"></div></div>
+          <div class="redflag-box" id="redflag-box"><div class="redflag-label">⚠ Red flags detected</div><div id="redflag-list" style="font-size:13.5px;color:var(--ink);line-height:1.7;"></div></div>
+          <div class="escalation-row"><span style="font-size:10px;letter-spacing:0.08em;text-transform:uppercase;font-weight:700;color:var(--ink3);">Escalation handled: </span><span id="escalation-text" style="font-weight:600;"></span></div>
+        </div>
+        <div class="module-box" id="module-box" style="display:none;"><div class="module-box-label">📚 Recommended Tanren module</div><div id="module-text"></div></div>
+        <div class="overall-block"><div class="overall-label">Coach's read</div><div class="overall-text" id="overall-text"></div></div>
+        <div class="save-row">
+          <div class="field-label" style="margin-bottom:4px;">Save / share</div>
+          <div class="save-btns">
+            <button class="reset-btn small-btn" onclick="copyRow()">Copy row for Google Sheets</button>
+            <button class="reset-btn small-btn" onclick="downloadCSV()">Download CSV</button>
+          </div>
+          <div class="copy-confirm" id="copy-confirm">Copied — paste into Google Sheets ✓</div>
+        </div>
+        <button class="reset-btn" onclick="reset()">← Score another call</button>
+      </div>
+    </div>
+
+    <!-- DASHBOARD VIEW -->
+    <div id="view-dash" style="display:none;">
+      <div class="page-title">Team Dashboard</div>
+      <div class="page-sub">All calls scored in this browser</div>
+      <div id="dash-content"></div>
+    </div>
+  </main>
+</div>
+
+<script>
+const STORAGE_KEY = 'tanren_calls_v3';
+function loadCalls(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]')}catch(e){return[]}}
+function saveCalls(c){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(c))}catch(e){}}
+
+function showView(v){
+  document.getElementById('view-score').style.display = v==='score'?'block':'none';
+  document.getElementById('view-dash').style.display = v==='dash'?'block':'none';
+  document.getElementById('nav-score').classList.toggle('active',v==='score');
+  document.getElementById('nav-dash').classList.toggle('active',v==='dash');
+  if(v==='dash') renderDashboard();
+}
+
+let audioFile=null, audioB64=null, audioMime=null;
+
+const dz=document.getElementById('drop-zone');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('drag')});
+dz.addEventListener('dragleave',()=>dz.classList.remove('drag'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('drag');const f=e.dataTransfer.files[0];if(f)loadFile(f)});
+document.getElementById('file-input').addEventListener('change',e=>{if(e.target.files[0])loadFile(e.target.files[0])});
+
+function loadFile(f){
+  audioFile=f; audioMime=f.type||'audio/mpeg';
+  const url=URL.createObjectURL(f);
+  const player=document.getElementById('audio-player');
+  player.src=url; player.classList.add('visible');
+  player.onloadedmetadata=()=>{
+    const m=Math.floor(player.duration/60), s=Math.floor(player.duration%60);
+    const pill=document.getElementById('duration-pill');
+    pill.textContent=`${m}:${s.toString().padStart(2,'0')} min`;
+    pill.style.display='inline-block';
+  };
+  document.getElementById('upload-title').textContent=f.name;
+  document.getElementById('upload-sub').textContent=(f.size/(1024*1024)).toFixed(1)+' MB';
+  const reader=new FileReader();
+  reader.onload=()=>{audioB64=reader.result.split(',')[1]};
+  reader.readAsDataURL(f);
+}
+
+const TYPE_GUIDE={
+  billing:"BILLING DISPUTE. Do NOT penalise agent for following refund policy. Score HOW they delivered it — warmth, clarity, acknowledgement.",
+  plan:"PLAN QUERY. Score whether agent understood the user's real situation (exam year, prep stage) and gave genuine reassurance — not just confirmed the transaction.",
+  access:"ACCESS ISSUE. Score whether agent diagnosed before jumping to solutions and reassured throughout.",
+  refund:"REFUND REQUEST. Policy may not allow it — do NOT penalise for following policy. Score delivery only.",
+  escalation:"ESCALATION. Score heavily on emotional regulation and mirroring. Staying calm and acknowledging the user's state is the core skill.",
+  technical:"TECHNICAL ISSUE. Score on diagnosis — did agent ask right questions before suggesting solutions?",
+  policy:"POLICY EXPLANATION. The policy is non-negotiable. Do NOT flag policy adherence as a red flag. Score warmth and clarity of delivery only.",
+  general:"Evaluate holistically across all dimensions."
+};
+
+const MODULES={
+  greeting:"Module 02 — The First 15 Seconds",
+  listening:"Module 03 — The Art of Shutting Up",
+  diagnosis:"Module 04 — Why Before What",
+  empathy:"Module 01 — How to Talk to a Human",
+  language:"Module 06 — Words That Work",
+  closure:"Module 07 — The Close"
+};
+
+async function runAnalysis(){
+  const apiKey=document.getElementById('api-key').value.trim();
+  if(!apiKey){alert('Please enter your Gemini API key in the sidebar.');return}
+  if(!audioB64){alert('Please upload a call recording first.');return}
+  const agentName=document.getElementById('agent-name').value.trim()||'Agent';
+  const callType=document.getElementById('call-type').value;
+  const typeCtx=TYPE_GUIDE[callType]||TYPE_GUIDE.general;
+  document.getElementById('input-section').style.display='none';
+  document.getElementById('loading').style.display='block';
+  try{
+    const result=await callGemini(apiKey,audioB64,audioMime,callType,typeCtx,false);
+    storeResult(result,agentName,callType);
+    renderScorecard(result,agentName,callType);
+  }catch(err){
+    document.getElementById('loading').style.display='none';
+    document.getElementById('input-section').style.display='block';
+    alert('Error: '+err.message);
+  }
+}
+
+function buildPrompt(callType,typeCtx,simple){
+  if(simple) return `Listen to this audio. Return ONLY a JSON object, no other text. Call type: ${callType}. ${typeCtx} Do not penalise agents for following non-negotiable policies. Score delivery not outcome.\n{"issue_summary":"string","red_flags":["string"],"escalation_handled":"yes|no|partial","verdict":"Human|Mostly Human|Mostly Transactional|Transactional","verdict_reason":"string","agent_tone_descriptor":"string","agent_tone_detail":"string","user_tone_descriptor":"string","user_tone_detail":"string","mirror_status":"mirrored|missed|partial","mirror_note":"string","scores":{"greeting":{"score":5,"note":"string"},"listening":{"score":5,"note":"string"},"diagnosis":{"score":5,"note":"string"},"empathy":{"score":5,"note":"string"},"language":{"score":5,"note":"string"},"closure":{"score":5,"note":"string"}},"good_moments":["string"],"missed_moments":["string"],"overall":"string"}`;
+  return `You are a call quality expert for Project Tanren, a communication training programme for a medical education support team in India handling queries from doctors preparing for licensing exams.\n\nCRITICAL: Evaluate HOW the agent communicated, not WHAT the outcome was. An agent who warmly communicates a policy they cannot change is doing their job excellently. Do NOT penalise policy adherence.\n\nCALL TYPE: ${typeCtx}\n\nListen to the actual voice — tone, warmth, flatness, pacing, interruptions, choppiness in greeting, quality of closing.\n\nReturn ONLY valid JSON, all strings under 60 words:\n{"issue_summary":"One sentence: what did user call about?","red_flags":["Only genuine escalation signals: social media threats, legal threats, extreme distress, user repeating same point 3+ times. NOT refund requests or policy disagreements unless user became threatening."],"escalation_handled":"yes|no|partial","verdict":"Human|Mostly Human|Mostly Transactional|Transactional","verdict_reason":"One sentence. If agent said no to policy warmly that is NOT transactional.","agent_tone_descriptor":"2-3 words","agent_tone_detail":"2 sentences on vocal quality and warmth","user_tone_descriptor":"2-3 words","user_tone_detail":"2 sentences on user emotional state","mirror_status":"mirrored|missed|partial","mirror_note":"One specific moment","scores":{"greeting":{"score":7,"note":"Under 15 words"},"listening":{"score":5,"note":"Under 15 words"},"diagnosis":{"score":4,"note":"Under 15 words"},"empathy":{"score":6,"note":"Under 15 words"},"language":{"score":8,"note":"Under 15 words"},"closure":{"score":5,"note":"Under 15 words"}},"good_moments":["Specific moment","Another moment"],"missed_moments":["Specific missed moment — delivery not policy outcome","Another"],"overall":"2-3 sentences. Coach voice. One thing to change. End with one thing done well."}`;
+}
+
+async function callGemini(apiKey,b64,mime,callType,typeCtx,isRetry){
+  if(isRetry) document.getElementById('loading-sub').textContent='First attempt incomplete — retrying automatically...';
+  const prompt=buildPrompt(callType,typeCtx,isRetry);
+  const body={contents:[{parts:[{inline_data:{mime_type:mime,data:b64}},{text:prompt}]}],generationConfig:{temperature:isRetry?0.1:0.3,maxOutputTokens:isRetry?2000:3000,responseMimeType:'application/json'}};
+  const resp=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-pro:generateContent?key=${apiKey}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!resp.ok){const e=await resp.json();throw new Error(e.error?.message||`API error ${resp.status}`)}
+  const data=await resp.json();
+  const raw=data.candidates?.[0]?.content?.parts?.[0]?.text||'';
+  const s=raw.indexOf('{'),e=raw.lastIndexOf('}');
+  if(s===-1){if(!isRetry)return callGemini(apiKey,b64,mime,callType,typeCtx,true);throw new Error('Could not parse response. Please try again in a moment.')}
+  try{return JSON.parse(raw.slice(s,e+1))}catch(err){if(!isRetry)return callGemini(apiKey,b64,mime,callType,typeCtx,true);throw new Error('Response format error. Please try again.')}
+}
+
+function storeResult(r,agentName,callType){
+  const calls=loadCalls();
+  const scores=r.scores||{};
+  const avg=Math.round(Object.values(scores).reduce((s,d)=>s+(d.score||0),0)/Math.max(Object.keys(scores).length,1));
+  calls.push({date:new Date().toISOString(),agent:agentName,callType,verdict:r.verdict,avgScore:avg,issue:r.issue_summary,redFlags:r.red_flags||[],escalation:r.escalation_handled,overall:r.overall,scores:Object.fromEntries(Object.entries(scores).map(([k,v])=>[k,v.score]))});
+  saveCalls(calls);
+  window._lastResult=r; window._lastAgent=agentName; window._lastCallType=callType;
+  window._analysedAt=new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'});
+}
+
+const DIMS=[{key:'greeting',label:'Greeting quality'},{key:'listening',label:'Active listening'},{key:'diagnosis',label:'Diagnosis before solution'},{key:'empathy',label:'Empathy in the moment'},{key:'language',label:'Clear, human language'},{key:'closure',label:'Closed loop'}];
+function cls(s){return s>=7?'good':s>=5?'ok':'bad'}
+
+function renderScorecard(r,agentName,callType){
+  document.getElementById('loading').style.display='none';
+  if(agentName&&agentName!=='Agent'){
+    document.getElementById('agent-header').style.display='flex';
+    document.getElementById('agent-avatar').textContent=agentName[0].toUpperCase();
+    document.getElementById('agent-name-display').textContent=agentName;
+    document.getElementById('agent-meta').textContent=window._analysedAt+' · '+document.getElementById('call-type').options[document.getElementById('call-type').selectedIndex].text;
+  }
+  const vMap={'Human':{cls:'v-human',icon:'✓'},'Mostly Human':{cls:'v-mostly',icon:'≈'},'Mostly Transactional':{cls:'v-partial',icon:'△'},'Transactional':{cls:'v-robot',icon:'✗'}};
+  const v=vMap[r.verdict]||vMap['Transactional'];
+  const vEl=document.getElementById('verdict-el');
+  vEl.className=`verdict ${v.cls}`;
+  vEl.innerHTML=`<div class="verdict-badge">${v.icon}</div><div><div class="verdict-label">Verdict</div><div class="verdict-title">${r.verdict}</div><div class="verdict-reason">${r.verdict_reason}</div></div>`;
+  document.getElementById('agent-descriptor').textContent=r.agent_tone_descriptor||'—';
+  document.getElementById('agent-tone-detail').textContent=r.agent_tone_detail||'';
+  document.getElementById('user-descriptor').textContent=r.user_tone_descriptor||'—';
+  document.getElementById('user-tone-detail').textContent=r.user_tone_detail||'';
+  const mb=document.getElementById('mirror-box');
+  const mCls=r.mirror_status==='mirrored'?'mirrored':r.mirror_status==='partial'?'partial':'missed';
+  const mLabel=r.mirror_status==='mirrored'?'Agent mirrored the user':r.mirror_status==='partial'?'Partially aware':"Agent missed the user's state entirely";
+  mb.className=`mirror-box ${mCls}`;
+  mb.innerHTML=`<div class="mirror-label">${mLabel}</div>${r.mirror_note||''}`;
+  const sg=document.getElementById('scores-grid');
+  sg.innerHTML='';
+  DIMS.forEach(d=>{const s=r.scores?.[d.key];if(!s)return;const c=cls(s.score);sg.innerHTML+=`<div class="score-card"><div class="score-name">${d.label}</div><div class="score-row"><div class="score-num ${c}">${s.score}<span style="font-size:13px;opacity:0.5;">/10</span></div><div class="score-bar-bg"><div class="score-bar-fill fill-${c}" style="width:${s.score*10}%"></div></div></div><div class="score-note">${s.note}</div></div>`});
+  const ml=document.getElementById('moments-list');
+  ml.innerHTML='';
+  (r.good_moments||[]).forEach(m=>{ml.innerHTML+=`<div class="moment good"><div class="moment-tag">What felt human</div><div class="moment-body">${m}</div></div>`});
+  (r.missed_moments||[]).forEach(m=>{ml.innerHTML+=`<div class="moment bad"><div class="moment-tag">What missed the person</div><div class="moment-body">${m}</div></div>`});
+  if(r.issue_summary){
+    document.getElementById('issue-block').style.display='block';
+    document.getElementById('issue-text').textContent=r.issue_summary;
+    if(r.red_flags&&r.red_flags.length>0&&!(r.red_flags.length===1&&r.red_flags[0].toLowerCase().includes('none'))){
+      document.getElementById('redflag-box').style.display='block';
+      document.getElementById('redflag-list').innerHTML=r.red_flags.map(f=>`• ${f}`).join('<br>');
+    }
+    const escMap={yes:'✓ Yes',no:'✗ No',partial:'△ Partially'};
+    const escColor={yes:'var(--accent)',no:'var(--warn)',partial:'var(--mid)'};
+    const escEl=document.getElementById('escalation-text');
+    escEl.textContent=escMap[r.escalation_handled]||'—';
+    escEl.style.color=escColor[r.escalation_handled]||'var(--ink)';
+  }
+  if(r.scores){
+    const lowest=Object.entries(r.scores).sort((a,b)=>a[1].score-b[1].score)[0];
+    if(lowest&&lowest[1].score<7&&MODULES[lowest[0]]){
+      document.getElementById('module-box').style.display='block';
+      document.getElementById('module-text').textContent=`Based on this call, ${agentName} would benefit most from ${MODULES[lowest[0]]}.`;
+    }
+  }
+  document.getElementById('overall-text').textContent=r.overall;
+  document.getElementById('scorecard').style.display='block';
+}
+
+function getRow(){
+  const r=window._lastResult||{};const scores=r.scores||{};
+  const avg=Math.round(Object.values(scores).reduce((s,d)=>s+(d.score||0),0)/Math.max(Object.keys(scores).length,1));
+  return [window._analysedAt||'',window._lastAgent||'',window._lastCallType||'',r.issue_summary||'',r.verdict||'',avg,scores.greeting?.score||'',scores.listening?.score||'',scores.diagnosis?.score||'',scores.empathy?.score||'',scores.language?.score||'',scores.closure?.score||'',r.escalation_handled||'',(r.red_flags||[]).join(' | '),r.overall||''].join('\t');
+}
+function copyRow(){navigator.clipboard.writeText(getRow()).then(()=>{const el=document.getElementById('copy-confirm');el.style.display='block';setTimeout(()=>el.style.display='none',3000)})}
+function downloadCSV(){
+  const r=window._lastResult||{};const scores=r.scores||{};
+  const avg=Math.round(Object.values(scores).reduce((s,d)=>s+(d.score||0),0)/Math.max(Object.keys(scores).length,1));
+  const headers=['Date','Agent','Call Type','Issue','Verdict','Avg Score','Greeting','Listening','Diagnosis','Empathy','Language','Closure','Escalation','Red Flags','Coach Read'];
+  const row=[window._analysedAt||'',window._lastAgent||'',window._lastCallType||'',r.issue_summary||'',r.verdict||'',avg,scores.greeting?.score||'',scores.listening?.score||'',scores.diagnosis?.score||'',scores.empathy?.score||'',scores.language?.score||'',scores.closure?.score||'',r.escalation_handled||'',(r.red_flags||[]).join(' | '),(r.overall||'').replace(/,/g,';')];
+  const csv=[headers,row].map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download=`tanren-${window._lastAgent||'call'}-${new Date().toISOString().slice(0,10)}.csv`;a.click();
+}
+
+function renderDashboard(){
+  const calls=loadCalls();
+  const el=document.getElementById('dash-content');
+  if(!calls.length){el.innerHTML='<div class="empty-dash">No calls scored yet in this browser.<br>Score your first call to see the dashboard populate.</div>';return}
+  const total=calls.length;
+  const avgScore=Math.round(calls.reduce((s,c)=>s+(c.avgScore||0),0)/total);
+  const vc={'Human':0,'Mostly Human':0,'Mostly Transactional':0,'Transactional':0};
+  calls.forEach(c=>{if(vc[c.verdict]!==undefined)vc[c.verdict]++});
+  const rfCalls=calls.filter(c=>c.redFlags&&c.redFlags.length>0&&!(c.redFlags.length===1&&c.redFlags[0].toLowerCase().includes('none'))).length;
+  const agentMap={};
+  calls.forEach(c=>{if(!agentMap[c.agent])agentMap[c.agent]={count:0,scores:[]};agentMap[c.agent].count++;agentMap[c.agent].scores.push(c.avgScore||0)});
+  const vColors={'Human':'var(--accent)','Mostly Human':'#059669','Mostly Transactional':'var(--mid)','Transactional':'var(--warn)'};
+  const vBars=Object.entries(vc).map(([v,n])=>`<div class="vbar-row"><div class="vbar-label">${v}</div><div class="vbar-track"><div class="vbar-fill" style="width:${total?(n/total*100):0}%;background:${vColors[v]};"></div></div><div class="vbar-count">${n}</div></div>`).join('');
+  const agentRows=Object.entries(agentMap).sort((a,b)=>b[1].count-a[1].count).map(([name,d])=>{const avg=Math.round(d.scores.reduce((s,x)=>s+x,0)/d.scores.length);return`<tr><td><strong>${name}</strong></td><td>${d.count}</td><td>${avg}/10</td></tr>`}).join('');
+  el.innerHTML=`
+    <div class="dash-stats">
+      <div class="stat-card"><div class="stat-num">${total}</div><div class="stat-label">Calls scored</div></div>
+      <div class="stat-card"><div class="stat-num">${avgScore}<span style="font-size:18px;opacity:0.5;">/10</span></div><div class="stat-label">Avg score</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:var(--warn);">${rfCalls}</div><div class="stat-label">Red flag calls</div></div>
+    </div>
+    <div class="dash-panel">
+      <div class="section-head" style="margin-bottom:16px;">Verdict breakdown</div>
+      ${vBars}
+    </div>
+    <div class="dash-panel">
+      <div class="section-head" style="margin-bottom:16px;">By agent</div>
+      ${agentRows?`<table class="agent-table"><thead><tr><th>Agent</th><th>Calls</th><th>Avg score</th></tr></thead><tbody>${agentRows}</tbody></table>`:'<div style="font-size:13px;color:var(--ink3);">Add agent names when scoring to see breakdown here.</div>'}
+    </div>
+    <div style="margin-top:12px;text-align:right;">
+      <button class="reset-btn small-btn" onclick="if(confirm('Clear all stored data?')){localStorage.removeItem('${STORAGE_KEY}');renderDashboard();}">Clear all data</button>
+    </div>`;
+}
+
+function reset(){
+  document.getElementById('scorecard').style.display='none';
+  document.getElementById('input-section').style.display='block';
+  document.getElementById('audio-player').src='';
+  document.getElementById('audio-player').classList.remove('visible');
+  document.getElementById('upload-title').textContent='Drop call recording here';
+  document.getElementById('upload-sub').textContent='MP3, M4A, WAV, OGG · 3–10 min';
+  document.getElementById('duration-pill').style.display='none';
+  document.getElementById('agent-header').style.display='none';
+  document.getElementById('issue-block').style.display='none';
+  document.getElementById('redflag-box').style.display='none';
+  document.getElementById('module-box').style.display='none';
+  document.getElementById('agent-name').value='';
+  dz.classList.remove('file-loaded','drag');
+  audioFile=null;audioB64=null;
+}
+
+window.addEventListener('load',()=>{
+  const saved=localStorage.getItem('tanren_api_key');
+  if(saved)document.getElementById('api-key').value=saved;
+  document.getElementById('api-key').addEventListener('change',e=>localStorage.setItem('tanren_api_key',e.target.value));
+});
+</script>
+</body>
+</html>
